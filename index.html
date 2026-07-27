@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>좋은데이 X 삼계탕 - 1인칭 소주 따르기 게임</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-user-select: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background-color: #120e0b;
+        font-family: 'DungGeunMo', 'Galmuri9', 'Courier New', monospace,
+          sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+        color: #fff;
+      }
+
+      /* 모바일 비율 고정을 위한 래퍼 */
+      #game-scaler {
+        width: 900px;
+        height: 650px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transform-origin: center center;
+      }
+
+      #game-container {
+        position: relative;
+        width: 900px;
+        height: 650px;
+        box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+        border-radius: 12px;
+        overflow: hidden;
+        border: 4px solid #3a271d;
+        background-color: #1a120c;
+        flex-shrink: 0;
+      }
+
+      /* 상단 UI 헤더 */
+      .ui-header {
+        position: absolute;
+        top: 15px;
+        left: 20px;
+        right: 20px;
+        height: 50px;
+        background: rgba(0, 0, 0, 0.6);
+        border: 2px solid #5a3d28;
+        border-radius: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 20px;
+        z-index: 10;
+      }
+
+      .title {
+        font-size: 18px;
+        font-weight: bold;
+        color: #55ff55;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .gauge-container {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+      }
+
+      .dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 2px solid #886644;
+        background: #2a1a0e;
+      }
+
+      .dot.active {
+        background: #00ff66;
+        border-color: #ffffff;
+        box-shadow: 0 0 8px #00ff66;
+      }
+
+      /* 삼계탕 스테이지 영역 */
+      .samgyetang-stage {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .part {
+        position: absolute;
+        transition: opacity 0.4s ease, transform 0.4s ease;
+      }
+
+      /* 배경 */
+      .bg-table {
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 1;
+      }
+
+      /* 닭 부위 위치 고정 */
+      .part-body {
+        top: 30%;
+        left: 33%;
+        width: 34%;
+        z-index: 2;
+      }
+      #part-1 {
+        top: 45%;
+        left: 45%;
+        width: 16%;
+        z-index: 3;
+        transform: rotate(-10deg);
+      }
+      #part-2 {
+        top: 42%;
+        left: 38%;
+        width: 10%;
+        z-index: 3;
+      }
+      #part-3 {
+        top: 32%;
+        left: 40%;
+        width: 10%;
+        z-index: 4;
+      }
+      #part-4 {
+        top: 31%;
+        left: 50%;
+        width: 14%;
+        z-index: 3;
+      }
+
+      .part.eaten {
+        opacity: 0;
+        transform: translateY(-25px) scale(0.8) !important;
+        pointer-events: none;
+      }
+
+      /* 소주잔 영역 */
+      .glass-wrapper {
+        position: absolute;
+        top: 68%;
+        left: 39%;
+        width: 150px;
+        height: 180px;
+        z-index: 10;
+        pointer-events: none;
+        transition: left 0.4s ease;
+      }
+
+      .glass-img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        z-index: 3;
+      }
+
+      /* 소주잔 내부 액체 */
+      .soju-liquid {
+        position: absolute;
+        bottom: 21%;
+        left: 28%;
+        width: 44%;
+        height: 0%;
+        background: linear-gradient(
+          180deg,
+          rgba(220, 245, 255, 0.95) 0%,
+          rgba(150, 215, 250, 0.9) 100%
+        );
+        border-radius: 2px 2px 8px 8px;
+        z-index: 1;
+        box-shadow: 0 0 10px rgba(200, 240, 255, 0.6);
+        transition: none;
+      }
+
+      /* 적정선 (파선) */
+      .target-line {
+        position: absolute;
+        left: 20%;
+        width: 60%;
+        height: 0 !important;
+        border-top: 3px dashed #ff2222;
+        z-index: 4;
+        box-shadow: 0 0 6px #ff0000;
+        pointer-events: none;
+      }
+
+      .target-label {
+        position: absolute;
+        right: -60px;
+        top: -10px;
+        font-size: 13px;
+        color: #ff4444;
+        font-weight: bold;
+        background: rgba(0, 0, 0, 0.75);
+        padding: 2px 6px;
+        border-radius: 4px;
+        white-space: nowrap;
+      }
+
+      /* 좋은데이 소주병 */
+      #part-bottle {
+        top: 5%;
+        right: 0%;
+        width: 22%;
+        z-index: 11;
+        cursor: grab;
+        transform-origin: 20% 80%;
+        transform: scale(0.6) rotate(0deg);
+        transition: transform 0.12s ease-out;
+      }
+
+      #part-bottle:active {
+        cursor: grabbing;
+      }
+
+      #part-bottle.pouring {
+        transform: scale(0.6) translate(-160px, 100px) rotate(-45deg);
+      }
+
+      /* 팝업 효과 텍스트 */
+      .action-popup {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0.5);
+        font-size: 40px;
+        font-weight: bold;
+        color: #ffff00;
+        text-shadow: 3px 3px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000,
+          -2px 2px 0 #000;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 20;
+        transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+          opacity 0.2s ease;
+        white-space: nowrap;
+      }
+
+      .action-popup.show {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.2);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 모바일 비율 스케일러 -->
+    <div id="game-scaler">
+      <div id="game-container">
+        <div class="ui-header">
+          <div class="title">🍾 좋은데이 X 삼계탕 - 타이밍 짠!</div>
+          <div class="gauge-container">
+            <span>먹은 부위:</span>
+            <div class="dot" id="dot-0"></div>
+            <div class="dot" id="dot-1"></div>
+            <div class="dot" id="dot-2"></div>
+            <div class="dot" id="dot-3"></div>
+            <div class="dot" id="dot-4"></div>
+          </div>
+        </div>
+
+        <div class="samgyetang-stage">
+          <img src="./image/빈뚝배기.png" class="part bg-table" alt="배경" />
+          <img
+            src="./image/몸통.png"
+            id="part-body"
+            class="part part-body"
+            alt="몸통"
+          />
+          <img src="./image/다리1.png" id="part-1" class="part" alt="다리1" />
+          <img src="./image/다리2.png" id="part-2" class="part" alt="다리2" />
+          <img src="./image/다리3.png" id="part-3" class="part" alt="날개1" />
+          <img src="./image/다리4.png" id="part-4" class="part" alt="날개2" />
+
+          <div class="glass-wrapper" id="glass-wrapper">
+            <div class="soju-liquid" id="soju-liquid"></div>
+            <div class="target-line" id="target-line">
+              <span class="target-label">적정선!</span>
+            </div>
+            <img src="./image/소주잔.png" class="glass-img" alt="소주잔" />
+          </div>
+
+          <img
+            src="./image/좋은데이병.png"
+            id="part-bottle"
+            class="part"
+            alt="좋은데이 병"
+          />
+
+          <div id="action-popup" class="action-popup">성공! 캬~ 🍶</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* 모바일 화면 크기에 맞게 자동 비율 축소 조절 스크립트 */
+      function fitGameToScreen() {
+        const scaler = document.getElementById('game-scaler');
+        const gameWidth = 900;
+        const gameHeight = 650;
+
+        const windowWidth = window.innerWidth;
+        const windowHeight = window.innerHeight;
+
+        // 화면에 여백 약간(10px)을 남기고 꽉 차게 스케일 계산
+        const scaleX = (windowWidth - 10) / gameWidth;
+        const scaleY = (windowHeight - 10) / gameHeight;
+
+        // 가로/세로 비율 중 더 작은 비율에 맞춰 일정하게 축소
+        const scale = Math.min(scaleX, scaleY, 1);
+
+        scaler.style.transform = `scale(${scale})`;
+      }
+
+      window.addEventListener('resize', fitGameToScreen);
+      window.addEventListener('load', fitGameToScreen);
+      fitGameToScreen();
+
+      /* 게임 본체 로직 */
+      const partOrder = ['part-1', 'part-2', 'part-3', 'part-4', 'part-body'];
+      let eatenCount = 0;
+      let isPouring = false;
+
+      const bottle = document.getElementById('part-bottle');
+      const liquid = document.getElementById('soju-liquid');
+      const popup = document.getElementById('action-popup');
+      const targetLine = document.getElementById('target-line');
+      const glassWrapper = document.getElementById('glass-wrapper');
+
+      let pourAnimationFrame = null;
+      let fillPercent = 0;
+      let targetPercent = 50;
+
+      const MAX_LIQUID_HEIGHT_PCT = 58;
+      const BASE_BOTTOM_PCT = 21;
+
+      let audioCtx = null;
+      let pourNoiseNode = null;
+      let pourGainNode = null;
+
+      function initAudio() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function startPourSound() {
+        initAudio();
+
+        const bufferSize = audioCtx.sampleRate;
+        const buffer = audioCtx.createBuffer(
+          1,
+          bufferSize,
+          audioCtx.sampleRate
+        );
+        const output = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          output[i] = Math.random() * 2 - 1;
+        }
+
+        pourNoiseNode = audioCtx.createBufferSource();
+        pourNoiseNode.buffer = buffer;
+        pourNoiseNode.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1200, audioCtx.currentTime);
+        filter.Q.setValueAtTime(3.0, audioCtx.currentTime);
+
+        pourGainNode = audioCtx.createGain();
+        pourGainNode.gain.setValueAtTime(0.01, audioCtx.currentTime);
+        pourGainNode.gain.linearRampToValueAtTime(
+          0.25,
+          audioCtx.currentTime + 0.08
+        );
+
+        pourNoiseNode.connect(filter);
+        filter.connect(pourGainNode);
+        pourGainNode.connect(audioCtx.destination);
+
+        pourNoiseNode.start();
+      }
+
+      function stopPourSound() {
+        if (pourGainNode && audioCtx) {
+          try {
+            pourGainNode.gain.linearRampToValueAtTime(
+              0.001,
+              audioCtx.currentTime + 0.05
+            );
+            setTimeout(() => {
+              if (pourNoiseNode) {
+                pourNoiseNode.stop();
+                pourNoiseNode.disconnect();
+                pourNoiseNode = null;
+              }
+            }, 50);
+          } catch (e) {
+            pourNoiseNode = null;
+          }
+        }
+      }
+
+      function playSound(type) {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'kyah') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(350, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(
+            880,
+            audioCtx.currentTime + 0.35
+          );
+          gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(
+            0.01,
+            audioCtx.currentTime + 0.35
+          );
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.35);
+        } else if (type === 'eat') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(160, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(240, audioCtx.currentTime + 0.1);
+          gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(
+            0.01,
+            audioCtx.currentTime + 0.25
+          );
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.25);
+        } else if (type === 'fail') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+          osc.frequency.linearRampToValueAtTime(90, audioCtx.currentTime + 0.3);
+          gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(
+            0.01,
+            audioCtx.currentTime + 0.3
+          );
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.3);
+        }
+      }
+
+      function randomizeTarget() {
+        targetPercent = Math.floor(Math.random() * 36) + 40;
+        const targetBottomPct =
+          BASE_BOTTOM_PCT + MAX_LIQUID_HEIGHT_PCT * (targetPercent / 100);
+        targetLine.style.bottom = `${targetBottomPct}%`;
+
+        const randomLeft = Math.floor(Math.random() * 11) + 34;
+        glassWrapper.style.left = `${randomLeft}%`;
+      }
+
+      randomizeTarget();
+
+      function startPouring(e) {
+        if (e) e.preventDefault();
+        if (eatenCount >= partOrder.length || isPouring) return;
+
+        isPouring = true;
+        bottle.classList.add('pouring');
+        startPourSound();
+
+        let lastTime = performance.now();
+        const fillSpeed = 0.55;
+
+        function animate(now) {
+          if (!isPouring) return;
+
+          const delta = now - lastTime;
+          lastTime = now;
+
+          fillPercent += delta * fillSpeed;
+
+          if (fillPercent >= 100) {
+            fillPercent = 100;
+            liquid.style.height = `${MAX_LIQUID_HEIGHT_PCT}%`;
+            stopPouring();
+            return;
+          }
+
+          const renderHeight = MAX_LIQUID_HEIGHT_PCT * (fillPercent / 100);
+          liquid.style.height = `${renderHeight}%`;
+
+          pourAnimationFrame = requestAnimationFrame(animate);
+        }
+
+        pourAnimationFrame = requestAnimationFrame(animate);
+      }
+
+      function stopPouring() {
+        if (!isPouring) return;
+        isPouring = false;
+        bottle.classList.remove('pouring');
+        stopPourSound();
+
+        if (pourAnimationFrame) {
+          cancelAnimationFrame(pourAnimationFrame);
+          pourAnimationFrame = null;
+        }
+
+        checkTiming();
+      }
+
+      function checkTiming() {
+        const margin = 4.5;
+        const minSuccess = targetPercent - margin;
+        const maxSuccess = targetPercent + margin;
+
+        if (fillPercent >= 100) {
+          playSound('fail');
+          showPopup('넘쳤다! 앗 차거! 💦', '#ff4444');
+          resetGlass(1000);
+        } else if (fillPercent >= minSuccess && fillPercent <= maxSuccess) {
+          triggerSuccess();
+        } else if (fillPercent > maxSuccess) {
+          playSound('fail');
+          showPopup('실패! 소주 첨먹어봐? 🍶', '#ffbb00');
+          resetGlass(800);
+        } else {
+          if (fillPercent > 5) {
+            playSound('fail');
+            showPopup('더 채워야지! 🍶', '#ffbb00');
+            resetGlass(800);
+          } else {
+            resetGlass(0);
+          }
+        }
+      }
+
+      function triggerSuccess() {
+        showPopup('성공! 캬~ 🍶', '#55ff55');
+        playSound('kyah');
+
+        setTimeout(() => {
+          showPopup('쩝쩝... 🍗', '#ffcc00');
+          playSound('eat');
+
+          const targetId = partOrder[eatenCount];
+          const targetEl = document.getElementById(targetId);
+          if (targetEl) {
+            targetEl.classList.add('eaten');
+          }
+
+          const dotEl = document.getElementById(`dot-${eatenCount}`);
+          if (dotEl) {
+            dotEl.classList.add('active');
+          }
+
+          eatenCount++;
+          resetGlass(600);
+
+          if (eatenCount === partOrder.length) {
+            setTimeout(() => {
+              alert('🍗 삼계탕 완뚝 성공! 좋은데이와 함께 원기회복 완료!');
+            }, 1000);
+          }
+        }, 1100);
+      }
+
+      function showPopup(text, color = '#ffff00') {
+        popup.textContent = text;
+        popup.style.color = color;
+        popup.classList.add('show');
+
+        if (popup.timer) clearTimeout(popup.timer);
+
+        popup.timer = setTimeout(() => {
+          popup.classList.remove('show');
+        }, 900);
+      }
+
+      function resetGlass(delay) {
+        isPouring = false;
+
+        setTimeout(() => {
+          fillPercent = 0;
+          liquid.style.height = '0%';
+          randomizeTarget();
+        }, delay);
+      }
+
+      bottle.addEventListener('mousedown', startPouring);
+      window.addEventListener('mouseup', stopPouring);
+
+      bottle.addEventListener('touchstart', startPouring, { passive: false });
+      window.addEventListener('touchend', stopPouring);
+    </script>
+  </body>
+</html>
